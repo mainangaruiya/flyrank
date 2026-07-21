@@ -90,6 +90,28 @@ app.get("/tasks/:id", (req, res) => {
   }
 });
 
+// POST /tasks → create a new task
+app.post("/tasks", (req, res) => {
+  try {
+    const { title, done } = req.body;
+    if (!title || typeof title !== "string" || title.trim() === "") {
+      return res.status(400).json({ error: "Title is required and must be a non-empty string" });
+    }
+
+    const doneValue = (done === true || done === 1 || done === "true") ? 1 : 0;
+
+    const stmt = db.prepare("INSERT INTO tasks (title, done) VALUES (?, ?)");
+    const info = stmt.run(title, doneValue);
+
+    const newStmt = db.prepare("SELECT * FROM tasks WHERE id = ?");
+    const newRow = newStmt.get(info.lastInsertRowid);
+
+    res.status(201).json(formatTask(newRow));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Local dev only
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
