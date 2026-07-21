@@ -112,6 +112,66 @@ app.post("/tasks", (req, res) => {
   }
 });
 
+// PUT /tasks/:id → update an existing task
+app.put("/tasks/:id", (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, done } = req.body;
+
+    const checkStmt = db.prepare("SELECT * FROM tasks WHERE id = ?");
+    const existingTask = checkStmt.get(id);
+    if (!existingTask) {
+      return res.status(404).json({ error: "Task not found" });
+    }
+
+    let newTitle = existingTask.title;
+    if (title !== undefined) {
+      if (typeof title !== "string" || title.trim() === "") {
+        return res.status(400).json({ error: "Title must be a non-empty string" });
+      }
+      newTitle = title;
+    }
+
+    let newDone = existingTask.done;
+    if (done !== undefined) {
+      newDone = (done === true || done === 1 || done === "true") ? 1 : 0;
+    }
+
+    const stmt = db.prepare(`
+      UPDATE tasks
+      SET title = ?, done = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `);
+    stmt.run(newTitle, newDone, id);
+
+    const updatedStmt = db.prepare("SELECT * FROM tasks WHERE id = ?");
+    const updatedRow = updatedStmt.get(id);
+    res.json(formatTask(updatedRow));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /tasks/:id → delete a task
+app.delete("/tasks/:id", (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const checkStmt = db.prepare("SELECT * FROM tasks WHERE id = ?");
+    const existingTask = checkStmt.get(id);
+    if (!existingTask) {
+      return res.status(404).json({ error: "Task not found" });
+    }
+
+    const stmt = db.prepare("DELETE FROM tasks WHERE id = ?");
+    stmt.run(id);
+
+    res.json({ message: "Task deleted successfully" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Local dev only
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
