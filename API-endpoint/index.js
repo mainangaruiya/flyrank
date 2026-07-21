@@ -1,5 +1,46 @@
 const express = require("express");
+const Database = require("better-sqlite3");
+const path = require("path");
+
 const app = express();
+app.use(express.json());
+
+// Initialize Database
+const dbPath = path.join(__dirname, "tasks.db");
+const db = new Database(dbPath);
+
+// Create table and indexes if they don't exist
+db.exec(`
+  CREATE TABLE IF NOT EXISTS tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    done INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_tasks_title ON tasks(title);
+  CREATE INDEX IF NOT EXISTS idx_tasks_done ON tasks(done);
+`);
+
+// Seed initial tasks in a transaction if empty
+const countStmt = db.prepare("SELECT COUNT(*) as count FROM tasks");
+const row = countStmt.get();
+if (row.count === 0) {
+  const insertStmt = db.prepare("INSERT INTO tasks (title, done) VALUES (?, ?)");
+  
+  // Transaction wrapper for all-or-nothing task seeding
+  const seedTransaction = db.transaction((tasksToSeed) => {
+    for (const task of tasksToSeed) {
+      insertStmt.run(task.title, task.done);
+    }
+  });
+
+  seedTransaction([
+    { title: "Learn SQL", done: 0 },
+    { title: "Connect API to Database", done: 0 },
+    { title: "Complete Week 3 Assignment", done: 0 }
+  ]);
+}
 
 // GET /  → welcome message
 app.get("/", (req, res) => {
@@ -11,7 +52,7 @@ app.get("/health", (req, res) => {
   res.json({ status: "healthy", uptime: process.uptime() });
 });
 
-// Local dev only — Vercel uses the exported app instead
+// Local dev only
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => {
