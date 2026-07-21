@@ -1,0 +1,14 @@
+Please migrate our Node.js Express CRUD tasks API from an in-memory array storage to a persistent SQLite database using the better-sqlite3 library. The database must be named tasks.db and located in the same directory as index.js.
+
+Requirements:
+1. When the server starts, it must automatically create the database file and a table named 'tasks' if they do not exist.
+2. The 'tasks' table must have the following columns: 'id' (integer, primary key, autoincrement), 'title' (text, not null), and 'done' (integer/boolean, default 0).
+3. The database must seed three example tasks ("Learn SQL", "Connect API to Database", "Complete Week 3 Assignment") only if the tasks table is empty. Restarting the server must not duplicate these seeded tasks.
+4. Implement the following endpoints with identical request/response shapes as our current API:
+   - GET /tasks: Retrieve all tasks. Convert sqlite's done (0/1) to a JS boolean (false/true) in the JSON response.
+   - GET /tasks/:id: Retrieve a single task by ID. Return 404 with JSON { "error": "Task not found" } if the ID does not exist.
+   - POST /tasks: Insert a new task. Validate that 'title' is present and not empty, returning 400 status if invalid. Return 201 with the created task.
+   - PUT /tasks/:id: Update task title or done status. Return 404 if not found, and 400 if validation fails.
+   - DELETE /tasks/:id: Delete the task. Return 404 if not found, or 204 No Content on success.
+5. All database queries must be parameterized to prevent SQL injection.
+6. The app should export the Express 'app' instance and run app.listen only if the module is the entry point (require.main === module).
