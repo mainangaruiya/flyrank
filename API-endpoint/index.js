@@ -42,6 +42,18 @@ if (row.count === 0) {
   ]);
 }
 
+// Format SQLite row to JSON-friendly format (mapping done to boolean)
+function formatTask(taskRow) {
+  if (!taskRow) return null;
+  return {
+    id: taskRow.id,
+    title: taskRow.title,
+    done: Boolean(taskRow.done),
+    created_at: taskRow.created_at,
+    updated_at: taskRow.updated_at
+  };
+}
+
 // GET /  → welcome message
 app.get("/", (req, res) => {
   res.json({ message: "Hello, world!", status: "ok" });
@@ -50,6 +62,32 @@ app.get("/", (req, res) => {
 // GET /health → health check
 app.get("/health", (req, res) => {
   res.json({ status: "healthy", uptime: process.uptime() });
+});
+
+// GET /tasks → retrieve all tasks
+app.get("/tasks", (req, res) => {
+  try {
+    const stmt = db.prepare("SELECT * FROM tasks ORDER BY id ASC");
+    const rows = stmt.all();
+    res.json(rows.map(formatTask));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /tasks/:id → retrieve a single task by ID
+app.get("/tasks/:id", (req, res) => {
+  try {
+    const { id } = req.params;
+    const stmt = db.prepare("SELECT * FROM tasks WHERE id = ?");
+    const taskRow = stmt.get(id);
+    if (!taskRow) {
+      return res.status(404).json({ error: "Task not found" });
+    }
+    res.json(formatTask(taskRow));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Local dev only
