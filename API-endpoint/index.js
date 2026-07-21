@@ -64,11 +64,39 @@ app.get("/health", (req, res) => {
   res.json({ status: "healthy", uptime: process.uptime() });
 });
 
-// GET /tasks → retrieve all tasks
+// GET /tasks → retrieve all tasks with optional search, filter, and sorting
 app.get("/tasks", (req, res) => {
   try {
-    const stmt = db.prepare("SELECT * FROM tasks ORDER BY id ASC");
-    const rows = stmt.all();
+    const { search, done, sort } = req.query;
+    let query = "SELECT * FROM tasks";
+    const conditions = [];
+    const params = [];
+
+    if (search) {
+      conditions.push("title LIKE ?");
+      params.push(`%${search}%`);
+    }
+
+    if (done !== undefined) {
+      if (done === "true" || done === "1") {
+        conditions.push("done = 1");
+      } else if (done === "false" || done === "0") {
+        conditions.push("done = 0");
+      }
+    }
+
+    if (conditions.length > 0) {
+      query += " WHERE " + conditions.join(" AND ");
+    }
+
+    if (sort === "title") {
+      query += " ORDER BY title ASC";
+    } else {
+      query += " ORDER BY id ASC";
+    }
+
+    const stmt = db.prepare(query);
+    const rows = stmt.all(...params);
     res.json(rows.map(formatTask));
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -172,7 +200,28 @@ app.delete("/tasks/:id", (req, res) => {
   }
 });
 
-// Local dev only
+// GET /stats → retrieve database stats (total, completed, pending tasks)
+app.get("/stats", (req, res) => {
+  try {
+    const totalStmt = db.prepare("SELECT COUNT(*) as count FROM tasks");
+    const completedStmt = db.prepare("SELECT COUNT(*) as count FROM tasks WHERE done = 1");
+    const pendingStmt = db.prepare("SELECT COUNT(*) as count FROM tasks WHERE done = 0");
+
+    const total = totalStmt.get().count;
+    const completed = completedStmt.get().count;
+    const pending = pendingStmt.get().count;
+
+    res.json({
+      total_tasks: total,
+      completed_tasks: completed,
+      pending_tasks: pending
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Local dev only — Vercel uses the exported app instead
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => {
