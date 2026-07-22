@@ -11,6 +11,9 @@ This project implements a persistent, SQLite-backed task management CRUD API usi
 
 ---
 
+
+
+
 ## Database Details
 
 - **Database File**: `API-endpoint/tasks.db`
