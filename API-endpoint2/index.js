@@ -101,6 +101,31 @@ app.post("/auth/login", async (req, res) => {
   }
 });
 
+// 3. GET /public/info - Public endpoint
+app.get("/public/info", (req, res) => {
+  res.status(200).json({
+    message: "Welcome stranger! This info is public."
+  });
+});
+
+// 4. GET /protected/profile (Stage 2: unverified header extraction)
+app.get("/protected/profile", (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Access token required" });
+  }
+  const token = authHeader.split(" ")[1];
+  if (!token) {
+    return res.status(401).json({ error: "Access token required" });
+  }
+
+  // Unverified profile route placeholder for Stage 2
+  res.status(200).json({
+    message: "Access token presented successfully",
+    token
+  });
+});
+
 const PORT = process.env.PORT || 3000;
 
 if (require.main === module) {
