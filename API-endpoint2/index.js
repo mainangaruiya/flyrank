@@ -1,11 +1,16 @@
 require("dotenv").config();
 const express = require("express");
 const rateLimit = require("express-rate-limit");
+const swaggerUi = require("swagger-ui-express");
 const supabase = require("./supabaseClient");
 const { authenticateUser, mockTokens, isPlaceholderMode } = require("./middleware/auth");
+const swaggerDocument = require("./swagger.json");
 
 const app = express();
 app.use(express.json());
+
+// Serve Swagger UI documentation at /docs
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Rate limiter for login route to prevent brute-force attacks (Stretch Goal)
 const loginLimiter = rateLimit({
