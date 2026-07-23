@@ -1,0 +1,27 @@
+{
+  "name": "flyrank-auth-api",
+  "version": "1.0.0",
+  "description": "FlyRank Internship - Week 2 Assignment A4: Auth • Login & protect API",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "express",
+    "supabase",
+    "auth",
+    "jwt",
+    "swagger"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "swagger-ui-express": "^5.0.1"
+  }
+}
