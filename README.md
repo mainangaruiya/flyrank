@@ -8,3 +8,4 @@
 -
 - - **[API-endpoint](./API-endpoint/)**: A minimal backend API setup.
 - - **[containerize-your-stack](./containerize-your-stack/)**: A containerized FastAPI service with a PostgreSQL database and Redis cache using Docker Compose.
+- - **[week5-polite-scraper](./week5-polite-scraper/)**: A modular, polite web scraper pipeline built for the Backend AI Engineering course.
