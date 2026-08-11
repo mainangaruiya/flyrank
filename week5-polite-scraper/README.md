@@ -34,3 +34,8 @@ python main.py --url http://books.toscrape.com/
 ```bash
 cat output/records.jsonl
 ```
+
+## Downstream Enrichment
+
+The structured JSONL output records match the input contract expected by the `/enrich` endpoint in **[connect-ai-api](../connect-ai-api/)**. You can pipeline the output records from `records.jsonl` directly into `/enrich` to classify pages and generate metadata.
+

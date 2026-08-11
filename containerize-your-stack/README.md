@@ -104,6 +104,7 @@ The API is available at **http://localhost:8000**.
 | GET | `/items/{id}` | Get a single item by UUID |
 | PATCH | `/items/{id}` | Partially update an item |
 | DELETE | `/items/{id}` | Delete an item |
+| POST | `/enrich` | Enrich a scraped record (LLM-powered, from `connect-ai-api`) |
 | GET | `/health` | Liveness probe |
 | GET | `/health/db` | Postgres connectivity check |
 | GET | `/health/redis` | Redis connectivity check (stretch) |
