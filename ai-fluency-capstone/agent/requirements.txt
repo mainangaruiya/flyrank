@@ -1,0 +1,6 @@
+# Core dependencies
+openai>=1.0.0
+python-dotenv>=1.0.0
+
+# Optional: Anthropic support
+# anthropic>=0.18.0

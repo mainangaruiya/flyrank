@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paul Maina — Software Developer</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="#home" class="nav-logo">PM</a>
+            <button class="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu">
+                <li><a href="#home" class="nav-link">Home</a></li>
+                <li><a href="#about" class="nav-link">About</a></li>
+                <li><a href="#projects" class="nav-link">Projects</a></li>
+                <li><a href="#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero / Home Section -->
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <p class="hero-greeting">Hello, I'm</p>
+            <h1 class="hero-name">Paul Maina</h1>
+            <h2 class="hero-title">Software Developer & AI Enthusiast</h2>
+            <p class="hero-bio">
+                Building robust backend systems and exploring the intersection of 
+                software engineering and artificial intelligence.
+            </p>
+            <div class="hero-cta">
+                <a href="#projects" class="btn btn-primary">View My Work</a>
+                <a href="#contact" class="btn btn-secondary">Get In Touch</a>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <div class="hero-shape"></div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="about">
+        <div class="container">
+            <h2 class="section-title">About Me</h2>
+            <div class="about-grid">
+                <div class="about-text">
+                    <h3>Background</h3>
+                    <p>
+                        I'm a software developer passionate about building scalable systems 
+                        and leveraging AI to solve real-world problems. My journey in tech 
+                        has taken me through backend development, API design, and now into 
+                        the exciting world of AI-powered applications.
+                    </p>
+                    <p>
+                        Currently focused on integrating large language models into practical 
+                        workflows, making AI accessible and useful for everyday tasks.
+                    </p>
+                </div>
+                <div class="about-skills">
+                    <h3>Skills</h3>
+                    <div class="skills-grid">
+                        <div class="skill-category">
+                            <h4>Languages</h4>
+                            <ul>
+                                <li>Python</li>
+                                <li>JavaScript</li>
+                                <li>TypeScript</li>
+                                <li>SQL</li>
+                            </ul>
+                        </div>
+                        <div class="skill-category">
+                            <h4>Frameworks</h4>
+                            <ul>
+                                <li>FastAPI</li>
+                                <li>Express.js</li>
+                                <li>Node.js</li>
+                                <li>React</li>
+                            </ul>
+                        </div>
+                        <div class="skill-category">
+                            <h4>Tools & Tech</h4>
+                            <ul>
+                                <li>PostgreSQL</li>
+                                <li>Docker</li>
+                                <li>Git</li>
+                                <li>LLM APIs</li>
+                            </ul>
+                        </div>
+                        <div class="skill-category">
+                            <h4>Interests</h4>
+                            <ul>
+                                <li>AI/ML Integration</li>
+                                <li>System Design</li>
+                                <li>Developer Tools</li>
+                                <li>Open Source</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Projects Section -->
+    <section id="projects" class="projects">
+        <div class="container">
+            <h2 class="section-title">Projects</h2>
+            <div class="projects-grid">
+                
+                <article class="project-card">
+                    <div class="project-icon">🔄</div>
+                    <h3>Background Job Worker</h3>
+                    <p>
+                        Database-polling worker for async job processing with atomic 
+                        claiming, exponential backoff retries, and stale job recovery.
+                    </p>
+                    <div class="project-tags">
+                        <span>Python</span>
+                        <span>PostgreSQL</span>
+                        <span>Docker</span>
+                    </div>
+                    <a href="#" class="project-link">View Project →</a>
+                </article>
+
+                <article class="project-card">
+                    <div class="project-icon">🤖</div>
+                    <h3>AI Enrichment API</h3>
+                    <p>
+                        LLM-powered API that enriches scraped content with structured 
+                        metadata using prompt engineering and validation pipelines.
+                    </p>
+                    <div class="project-tags">
+                        <span>FastAPI</span>
+                        <span>OpenAI</span>
+                        <span>Pydantic</span>
+                    </div>
+                    <a href="#" class="project-link">View Project →</a>
+                </article>
+
+                <article class="project-card">
+                    <div class="project-icon">🕷️</div>
+                    <h3>Polite Web Scraper</h3>
+                    <p>
+                        Respectful web scraper with rate limiting, robots.txt compliance, 
+                        and structured data extraction to JSONL format.
+                    </p>
+                    <div class="project-tags">
+                        <span>Python</span>
+                        <span>BeautifulSoup</span>
+                        <span>httpx</span>
+                    </div>
+                    <a href="#" class="project-link">View Project →</a>
+                </article>
+
+                <article class="project-card">
+                    <div class="project-icon">📦</div>
+                    <h3>Containerized Stack</h3>
+                    <p>
+                        Full-stack FastAPI application with PostgreSQL, Docker Compose 
+                        orchestration, and repository pattern architecture.
+                    </p>
+                    <div class="project-tags">
+                        <span>Docker</span>
+                        <span>FastAPI</span>
+                        <span>PostgreSQL</span>
+                    </div>
+                    <a href="#" class="project-link">View Project →</a>
+                </article>
+
+                <article class="project-card placeholder">
+                    <div class="project-icon">🚀</div>
+                    <h3>Coming Soon</h3>
+                    <p>
+                        More projects in development. Check back soon or connect with 
+                        me to learn about what I'm working on next.
+                    </p>
+                    <div class="project-tags">
+                        <span>In Progress</span>
+                    </div>
+                </article>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="contact">
+        <div class="container">
+            <h2 class="section-title">Get In Touch</h2>
+            <p class="contact-intro">
+                Interested in working together or just want to say hello? 
+                I'd love to hear from you.
+            </p>
+            <div class="contact-links">
+                <a href="mailto:003paulmaina@gmail.com" class="contact-item">
+                    <span class="contact-icon">✉️</span>
+                    <span class="contact-label">Email</span>
+                    <span class="contact-value">003paulmaina@gmail.com</span>
+                </a>
+                <a href="https://github.com/mainangaruiya" target="_blank" rel="noopener" class="contact-item">
+                    <span class="contact-icon">💻</span>
+                    <span class="contact-label">GitHub</span>
+                    <span class="contact-value">@mainangaruiya</span>
+                </a>
+                <a href="https://linkedin.com/in/your-profile" target="_blank" rel="noopener" class="contact-item">
+                    <span class="contact-icon">💼</span>
+                    <span class="contact-label">LinkedIn</span>
+                    <span class="contact-value">Connect with me</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Paul Maina. Built for the AI Fluency Capstone.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
