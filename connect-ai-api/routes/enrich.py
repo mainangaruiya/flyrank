@@ -11,12 +11,21 @@ Supports:
 
 from __future__ import annotations
 
+import json
+import logging
 import os
 
 from fastapi import APIRouter, HTTPException
 
+from llm.client import call_llm, call_llm_repair
+from llm.parse import (
+    QuarantineError,
+    parse_and_validate,
+    write_quarantine,
+)
 from llm.schema import Category, EnrichRequest, EnrichResponse, QualityFlag
 
+logger = logging.getLogger("connect_ai_api.routes.enrich")
 router = APIRouter(tags=["enrich"])
 
 
@@ -27,6 +36,17 @@ def _stub_response() -> EnrichResponse:
         summary="Stub enrichment response — no model was called.",
         quality_flags=[],
         confidence=0.0,
+    )
+
+
+def _format_user_content(payload: EnrichRequest) -> str:
+    """Build the user-message content from the input payload."""
+    return (
+        f"title: {payload.title}\n"
+        f"url: {payload.url}\n"
+        f"content: {payload.content}\n"
+        f"metadata.description: {payload.metadata.description}\n"
+        f"scraped_at: {payload.scraped_at}"
     )
 
 
@@ -47,6 +67,31 @@ async def enrich(payload: EnrichRequest) -> EnrichResponse:
     if os.environ.get("LLM_STUB") == "1":
         return _stub_response()
 
-    # ── Real LLM call (wired in Stage 4) ────────────────────────────────
-    # Placeholder — will be replaced when client.py and parse.py are ready
-    return _stub_response()
+    # ── Build user content ──────────────────────────────────────────────
+    user_content = _format_user_content(payload)
+
+    # ── First LLM call ──────────────────────────────────────────────────
+    result = call_llm(user_content)
+    response, error = parse_and_validate(result.content)
+
+    if response is not None:
+        return response
+
+    # ── Repair retry (one attempt) ──────────────────────────────────────
+    logger.info("Attempting repair retry for validation error: %s", error)
+    repair_result = call_llm_repair(user_content, error)  # type: ignore[arg-type]
+    response, repair_error = parse_and_validate(repair_result.content)
+
+    if response is not None:
+        return response
+
+    # ── Quarantine on second failure ────────────────────────────────────
+    write_quarantine(
+        raw_output=repair_result.content,
+        error=repair_error or "Unknown validation error",
+        user_content=user_content,
+    )
+    raise HTTPException(
+        status_code=422,
+        detail="Model output failed validation after repair retry. Entry quarantined.",
+    )
