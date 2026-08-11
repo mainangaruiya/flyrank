@@ -20,6 +20,7 @@ import json
 import logging
 import os
 import platform
+import random
 import signal
 import sys
 import time
@@ -196,28 +197,103 @@ def process_job(conn, job: dict) -> None:
         _handle_failure(conn, job, f"Unexpected: {exc}")
 
 
+def _compute_backoff(attempts: int) -> float:
+    """Exponential backoff with jitter: 2^attempts + random(0, 1) seconds."""
+    return (2 ** attempts) + random.uniform(0, 1)
+
+
 def _handle_failure(conn, job: dict, error: str) -> None:
-    """Handle a job failure — either retry or mark terminal."""
+    """Handle a job failure — either retry with backoff or mark terminal."""
     job_id = job["id"]
 
     if job["attempts"] >= job["max_attempts"]:
         mark_failed_terminal(conn, job_id, error)
         logger.error("Job %s reached max attempts — terminal failure", job_id)
     else:
-        # Retry: set back to pending with backoff (placeholder — Stage 4)
+        backoff_seconds = _compute_backoff(job["attempts"])
         with conn.cursor() as cur:
             cur.execute(
                 """
                 UPDATE jobs
                 SET status = 'pending',
                     error = %s,
+                    next_attempt_at = now() + interval '1 second' * %s,
                     updated_at = now()
                 WHERE id = %s
                 """,
-                (error, job_id),
+                (error, backoff_seconds, job_id),
             )
         conn.commit()
-        logger.info("Job %s set back to pending for retry", job_id)
+        logger.info(
+            "Job %s set back to pending (retry in %.1fs, attempt %d/%d)",
+            job_id, backoff_seconds, job["attempts"], job["max_attempts"],
+        )
+
+
+# ── Stale-job sweep ─────────────────────────────────────────────────────────
+
+def sweep_stale_jobs(conn) -> int:
+    """
+    Reset jobs stuck in 'running' for longer than STALE_TIMEOUT back to
+    'pending' (if they haven't exhausted max_attempts).
+
+    Jobs that have exhausted max_attempts are marked 'failed' terminally.
+    Returns the number of jobs swept.
+    """
+    swept = 0
+    with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+        # Find stale running jobs
+        cur.execute(
+            """
+            SELECT id, attempts, max_attempts FROM jobs
+            WHERE status = 'running'
+              AND claimed_at < now() - interval '1 second' * %s
+            FOR UPDATE SKIP LOCKED
+            """,
+            (STALE_TIMEOUT,),
+        )
+        stale_rows = cur.fetchall()
+
+        for row in stale_rows:
+            if row["attempts"] >= row["max_attempts"]:
+                cur.execute(
+                    """
+                    UPDATE jobs
+                    SET status = 'failed',
+                        error = 'Worker crashed or timed out (stale sweep)',
+                        updated_at = now()
+                    WHERE id = %s
+                    """,
+                    (row["id"],),
+                )
+                logger.error(
+                    "Stale job %s marked failed (max attempts exhausted)", row["id"],
+                )
+            else:
+                backoff_seconds = _compute_backoff(row["attempts"])
+                cur.execute(
+                    """
+                    UPDATE jobs
+                    SET status = 'pending',
+                        claimed_by = NULL,
+                        claimed_at = NULL,
+                        next_attempt_at = now() + interval '1 second' * %s,
+                        error = 'Reset by stale-job sweep',
+                        updated_at = now()
+                    WHERE id = %s
+                    """,
+                    (backoff_seconds, row["id"]),
+                )
+                logger.warning(
+                    "Stale job %s reset to pending (retry in %.1fs)",
+                    row["id"], backoff_seconds,
+                )
+            swept += 1
+
+    conn.commit()
+    if swept > 0:
+        logger.info("Swept %d stale job(s)", swept)
+    return swept
 
 
 # ── Main loop ───────────────────────────────────────────────────────────────
@@ -233,6 +309,9 @@ def main() -> None:
     try:
         while _running:
             try:
+                # Sweep stale jobs on every poll cycle
+                sweep_stale_jobs(conn)
+
                 job = claim_job(conn)
                 if job is not None:
                     process_job(conn, job)
