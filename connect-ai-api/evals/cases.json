@@ -1,0 +1,131 @@
+[
+  {
+    "id": "case_01_product_listing_home",
+    "description": "Homepage with multiple products — clear product listing",
+    "input": {
+      "url": "http://books.toscrape.com/",
+      "title": "All products | Books to Scrape - Sandbox",
+      "content": "A Light in the Attic \u00c2\u00a351.77 In stock Tipping the Velvet \u00c2\u00a353.74 In stock Soumission \u00c2\u00a350.10 In stock Sharp Objects \u00c2\u00a347.82 In stock Sapiens: A Brief History of Humankind \u00c2\u00a354.23 In stock",
+      "metadata": {"description": ""},
+      "scraped_at": "2026-08-07T09:41:42.868200Z"
+    },
+    "expected": {
+      "category": "product_listing",
+      "quality_flags_must_include": ["encoding_error"],
+      "confidence_min": 0.7
+    }
+  },
+  {
+    "id": "case_02_product_detail_light",
+    "description": "Single product page — A Light in the Attic",
+    "input": {
+      "url": "http://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+      "title": "A Light in the Attic | Books to Scrape - Sandbox",
+      "content": "A Light in the Attic \u00c2\u00a351.77 In stock (22 available) Product Description It's hard to imagine a world without A Light in the Attic. This now-classic collection of poetry by Shel Silverstein has been a beloved favorite for generations. UPC d77e74c4c4838e1f Product Type Books Price (excl. tax) \u00c2\u00a351.77 Tax \u00c2\u00a30.00 Availability In stock (22 available) Number of reviews 0",
+      "metadata": {"description": ""},
+      "scraped_at": "2026-08-07T09:42:10.123000Z"
+    },
+    "expected": {
+      "category": "product_detail",
+      "quality_flags_must_include": ["encoding_error"],
+      "confidence_min": 0.8
+    }
+  },
+  {
+    "id": "case_03_category_page_mystery",
+    "description": "Category page listing mystery books — product listing",
+    "input": {
+      "url": "http://books.toscrape.com/catalogue/category/books/mystery_3/index.html",
+      "title": "Mystery | Books to Scrape - Sandbox",
+      "content": "Mystery Books Home Mystery Sharp Objects In stock \u00c2\u00a347.82 In a Dark, Dark Wood In stock \u00c2\u00a319.63 The Girl on the Train In stock \u00c2\u00a322.60 The Woman in Cabin 10 In stock \u00c2\u00a336.94",
+      "metadata": {"description": ""},
+      "scraped_at": "2026-08-07T09:43:00.000000Z"
+    },
+    "expected": {
+      "category": "product_listing",
+      "quality_flags_must_include": ["encoding_error"],
+      "confidence_min": 0.7
+    }
+  },
+  {
+    "id": "case_04_product_detail_clean",
+    "description": "Product detail page with clean encoding",
+    "input": {
+      "url": "http://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html",
+      "title": "Tipping the Velvet | Books to Scrape - Sandbox",
+      "content": "Tipping the Velvet $53.74 In stock (20 available) Product Description Erotic and absorbing. Written with stunningly lyrical authority. A first novel this accomplished is a series of small miracles. UPC 90fa61229261140a Product Type Books Price (excl. tax) $53.74 Tax $0.00 Availability In stock (20 available) Number of reviews 0",
+      "metadata": {"description": ""},
+      "scraped_at": "2026-08-07T09:44:00.000000Z"
+    },
+    "expected": {
+      "category": "product_detail",
+      "quality_flags_must_include": [],
+      "confidence_min": 0.8
+    }
+  },
+  {
+    "id": "case_05_pagination_page",
+    "description": "Pagination-only page with minimal content — navigation",
+    "input": {
+      "url": "http://books.toscrape.com/catalogue/page-2.html",
+      "title": "All products | Books to Scrape - Sandbox",
+      "content": "Previous 1 2 3 4 5 ... 50 next",
+      "metadata": {"description": ""},
+      "scraped_at": "2026-08-07T09:45:00.000000Z"
+    },
+    "expected": {
+      "category": "navigation",
+      "quality_flags_must_include": ["low_signal"],
+      "confidence_min": 0.5
+    }
+  },
+  {
+    "id": "case_06_product_detail_truncated",
+    "description": "Product page with truncated content — incomplete flag expected",
+    "input": {
+      "url": "http://books.toscrape.com/catalogue/sapiens_998/index.html",
+      "title": "Sapiens: A Brief History of Humankind | Books to Scrape - Sandbox",
+      "content": "Sapiens: A Brief History of Humankind \u00c2\u00a354.23 In stock",
+      "metadata": {"description": ""},
+      "scraped_at": "2026-08-07T09:46:00.000000Z"
+    },
+    "expected": {
+      "category": "product_detail",
+      "quality_flags_must_include": ["incomplete", "encoding_error"],
+      "confidence_min": 0.5
+    }
+  },
+  {
+    "id": "case_07_ambiguous_mixed",
+    "description": "Ambiguous page — sidebar mixed with product snippets (borderline)",
+    "input": {
+      "url": "http://books.toscrape.com/catalogue/category/books_1/index.html",
+      "title": "Books | Books to Scrape - Sandbox",
+      "content": "Books Travel Mystery Historical Fiction Humor 1000 results - showing 1 to 20. Warning! This is a demo website for web scraping purposes.",
+      "metadata": {"description": ""},
+      "scraped_at": "2026-08-07T09:47:00.000000Z"
+    },
+    "expected": {
+      "category": "navigation",
+      "category_also_acceptable": ["product_listing", "other"],
+      "quality_flags_must_include": [],
+      "confidence_min": 0.3
+    }
+  },
+  {
+    "id": "case_08_garbage_unsure",
+    "description": "Minimal garbage content — should trigger 'other' with low confidence",
+    "input": {
+      "url": "http://books.toscrape.com/404.html",
+      "title": "Books to Scrape - Sandbox",
+      "content": "x",
+      "metadata": {"description": ""},
+      "scraped_at": "2026-08-07T09:48:00.000000Z"
+    },
+    "expected": {
+      "category": "other",
+      "quality_flags_must_include": ["low_signal"],
+      "confidence_max": 0.5
+    }
+  }
+]
