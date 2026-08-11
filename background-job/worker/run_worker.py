@@ -192,11 +192,11 @@ def process_job(conn, job: dict) -> None:
 
     except ProcessingError as exc:
         logger.warning("Job %s failed: %s", job_id, exc)
-        _handle_failure(conn, job, str(exc))
+        _handle_failure(conn, job, str(exc), retryable=exc.retryable)
 
     except Exception as exc:
         logger.exception("Job %s unexpected error: %s", job_id, exc)
-        _handle_failure(conn, job, f"Unexpected: {exc}")
+        _handle_failure(conn, job, f"Unexpected: {exc}", retryable=True)
 
 
 def _compute_backoff(attempts: int) -> float:
@@ -204,11 +204,11 @@ def _compute_backoff(attempts: int) -> float:
     return (2 ** attempts) + random.uniform(0, 1)
 
 
-def _handle_failure(conn, job: dict, error: str) -> None:
+def _handle_failure(conn, job: dict, error: str, retryable: bool = True) -> None:
     """Handle a job failure — either retry with backoff or mark terminal."""
     job_id = job["id"]
 
-    if job["attempts"] >= job["max_attempts"]:
+    if not retryable or job["attempts"] >= job["max_attempts"]:
         mark_failed_terminal(conn, job_id, error)
         alert_on_terminal_failure(job_id, job["job_type"], job["attempts"], error)
     else:
