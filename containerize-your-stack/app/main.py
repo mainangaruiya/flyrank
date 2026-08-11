@@ -19,6 +19,10 @@ app = FastAPI(
 
 app.include_router(items_router)
 
+import sys as _sys; _sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "connect-ai-api"))  # noqa: E702
+from routes.enrich import router as enrich_router  # noqa: E402
+app.include_router(enrich_router)
+
 
 @app.get("/health", tags=["health"], summary="Liveness probe")
 def health() -> dict:
