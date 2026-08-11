@@ -39,6 +39,7 @@ for p in [_BG_JOB_DIR, _CONNECT_AI_DIR]:
     if p not in sys.path:
         sys.path.insert(0, p)
 
+from worker.alerts import alert_on_terminal_failure  # noqa: E402
 from worker.processor import ProcessingError, process_enrich_job  # noqa: E402
 
 # ── Register psycopg2 UUID adapter ─────────────────────────────────────────
@@ -179,8 +180,9 @@ def process_job(conn, job: dict) -> None:
     )
 
     if job_type != "enrich":
-        mark_failed_terminal(conn, job_id, f"Unknown job type: {job_type}")
-        logger.error("Unknown job type %s for job %s", job_type, job_id)
+        error_msg = f"Unknown job type: {job_type}"
+        mark_failed_terminal(conn, job_id, error_msg)
+        alert_on_terminal_failure(job_id, job_type, job["attempts"], error_msg)
         return
 
     try:
@@ -208,7 +210,7 @@ def _handle_failure(conn, job: dict, error: str) -> None:
 
     if job["attempts"] >= job["max_attempts"]:
         mark_failed_terminal(conn, job_id, error)
-        logger.error("Job %s reached max attempts — terminal failure", job_id)
+        alert_on_terminal_failure(job_id, job["job_type"], job["attempts"], error)
     else:
         backoff_seconds = _compute_backoff(job["attempts"])
         with conn.cursor() as cur:
@@ -245,7 +247,7 @@ def sweep_stale_jobs(conn) -> int:
         # Find stale running jobs
         cur.execute(
             """
-            SELECT id, attempts, max_attempts FROM jobs
+            SELECT id, job_type, attempts, max_attempts FROM jobs
             WHERE status = 'running'
               AND claimed_at < now() - interval '1 second' * %s
             FOR UPDATE SKIP LOCKED
@@ -256,19 +258,18 @@ def sweep_stale_jobs(conn) -> int:
 
         for row in stale_rows:
             if row["attempts"] >= row["max_attempts"]:
+                error_msg = 'Worker crashed or timed out (stale sweep)'
                 cur.execute(
                     """
                     UPDATE jobs
                     SET status = 'failed',
-                        error = 'Worker crashed or timed out (stale sweep)',
+                        error = %s,
                         updated_at = now()
                     WHERE id = %s
                     """,
-                    (row["id"],),
+                    (error_msg, row["id"]),
                 )
-                logger.error(
-                    "Stale job %s marked failed (max attempts exhausted)", row["id"],
-                )
+                alert_on_terminal_failure(row["id"], row["job_type"], row["attempts"], error_msg)
             else:
                 backoff_seconds = _compute_backoff(row["attempts"])
                 cur.execute(
