@@ -34,13 +34,19 @@ import psycopg2.extras
 _WORKER_DIR = os.path.dirname(os.path.abspath(__file__))
 _BG_JOB_DIR = os.path.dirname(_WORKER_DIR)
 _CONNECT_AI_DIR = os.path.join(os.path.dirname(_BG_JOB_DIR), "connect-ai-api")
+_PDF_REPORT_DIR = os.path.join(os.path.dirname(_BG_JOB_DIR), "pdf-report-generator")
 
-for p in [_BG_JOB_DIR, _CONNECT_AI_DIR]:
+for p in [_BG_JOB_DIR, _CONNECT_AI_DIR, _PDF_REPORT_DIR]:
     if p not in sys.path:
         sys.path.insert(0, p)
 
 from worker.alerts import alert_on_terminal_failure  # noqa: E402
 from worker.processor import ProcessingError, process_enrich_job  # noqa: E402
+from report_generator.worker.report_processor import (  # noqa: E402
+    ReportProcessingError,
+    process_pdf_report_job,
+)
+from report_generator.worker.scheduler import enqueue_due_report_schedules  # noqa: E402
 
 # ── Register psycopg2 UUID adapter ─────────────────────────────────────────
 psycopg2.extras.register_uuid()
@@ -179,24 +185,37 @@ def process_job(conn, job: dict) -> None:
         job_id, job_type, job["attempts"], job["max_attempts"],
     )
 
-    if job_type != "enrich":
+    if job_type == "enrich":
+        try:
+            result = process_enrich_job(input_data)
+            mark_succeeded(conn, job_id, result)
+            logger.info("Job %s succeeded", job_id)
+        except ProcessingError as exc:
+            logger.warning("Job %s failed: %s", job_id, exc)
+            _handle_failure(conn, job, str(exc), retryable=exc.retryable)
+        except Exception as exc:
+            logger.exception("Job %s unexpected error: %s", job_id, exc)
+            _handle_failure(conn, job, f"Unexpected: {exc}", retryable=True)
+        return
+
+    if job_type == "pdf_report":
+        try:
+            result = process_pdf_report_job(input_data)
+            mark_succeeded(conn, job_id, result)
+            logger.info("Job %s succeeded", job_id)
+        except ReportProcessingError as exc:
+            logger.warning("Job %s failed: %s", job_id, exc)
+            _handle_failure(conn, job, str(exc), retryable=exc.retryable)
+        except Exception as exc:
+            logger.exception("Job %s unexpected error: %s", job_id, exc)
+            _handle_failure(conn, job, f"Unexpected: {exc}", retryable=True)
+        return
+
+    if job_type not in {"enrich", "pdf_report"}:
         error_msg = f"Unknown job type: {job_type}"
         mark_failed_terminal(conn, job_id, error_msg)
         alert_on_terminal_failure(job_id, job_type, job["attempts"], error_msg)
         return
-
-    try:
-        result = process_enrich_job(input_data)
-        mark_succeeded(conn, job_id, result)
-        logger.info("Job %s succeeded", job_id)
-
-    except ProcessingError as exc:
-        logger.warning("Job %s failed: %s", job_id, exc)
-        _handle_failure(conn, job, str(exc), retryable=exc.retryable)
-
-    except Exception as exc:
-        logger.exception("Job %s unexpected error: %s", job_id, exc)
-        _handle_failure(conn, job, f"Unexpected: {exc}", retryable=True)
 
 
 def _compute_backoff(attempts: int) -> float:
@@ -311,6 +330,10 @@ def main() -> None:
         while _running:
             try:
                 # Sweep stale jobs on every poll cycle
+                scheduled = enqueue_due_report_schedules(conn)
+                if scheduled:
+                    logger.info("Enqueued %d scheduled report job(s)", scheduled)
+
                 sweep_stale_jobs(conn)
 
                 job = claim_job(conn)

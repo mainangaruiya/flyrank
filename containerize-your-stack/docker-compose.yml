@@ -3,16 +3,36 @@ services:
   # ── Application ────────────────────────────────────────────────────────
   app:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: containerize-your-stack/Dockerfile
     ports:
       - "8000:8000"
     env_file:
       - .env
+    environment:
+      REPORT_ARTIFACT_DIR: /workspace/pdf-report-generator/artifacts
     depends_on:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── PDF Report API (Week 7) ─────────────────────────────────────────────
+  pdf-report-generator:
+    build:
+      context: ..
+      dockerfile: containerize-your-stack/Dockerfile
+    ports:
+      - "8001:8000"
+    env_file:
+      - .env
+    environment:
+      REPORT_ARTIFACT_DIR: /workspace/pdf-report-generator/artifacts
+    volumes:
+      - ../pdf-report-generator/artifacts:/workspace/pdf-report-generator/artifacts
+    depends_on:
+      db:
         condition: service_healthy
     restart: unless-stopped
 
@@ -51,13 +71,14 @@ services:
   background-worker:
     image: python:3.12-slim
     # Install dependencies inline and run the worker, mounting the parent directories
-    command: sh -c "pip install psycopg2-binary pydantic httpx && PYTHONPATH=/workspace python3 -m background-job.worker.run_worker"
+    command: sh -c "pip install psycopg2-binary pydantic httpx reportlab && PYTHONPATH=/workspace python3 -m background-job.worker.run_worker"
     volumes:
-      - ../:/workspace:ro
+      - ../:/workspace
     environment:
       # Pass through standard connection settings mapped to the compose network
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       WORKER_POLL_INTERVAL_SECONDS: "5"
+      REPORT_ARTIFACT_DIR: /workspace/pdf-report-generator/artifacts
     depends_on:
       db:
         condition: service_healthy

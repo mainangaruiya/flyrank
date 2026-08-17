@@ -27,6 +27,10 @@ _sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), ".."
 from routes.jobs import router as jobs_router  # noqa: E402
 app.include_router(jobs_router)
 
+_sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "pdf-report-generator")))  # noqa: E702
+from report_generator.routes.reports import router as reports_router  # noqa: E402
+app.include_router(reports_router)
+
 
 @app.get("/health", tags=["health"], summary="Liveness probe")
 def health() -> dict:

@@ -6,19 +6,24 @@ FROM python:3.12-slim AS build
 WORKDIR /app
 
 # Install deps into a prefix so we can copy them cleanly
-COPY requirements.txt .
+COPY containerize-your-stack/requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 # ── Runtime stage ──────────────────────────────────────────────────────────
 FROM python:3.12-slim
 
-WORKDIR /app
+WORKDIR /workspace
 
 # Copy installed packages
 COPY --from=build /install /usr/local
 
-# Copy application source
-COPY app/ ./app/
+# Copy assignment modules mounted by the FastAPI app.
+COPY containerize-your-stack/ /workspace/containerize-your-stack/
+COPY connect-ai-api/ /workspace/connect-ai-api/
+COPY background-job/ /workspace/background-job/
+COPY pdf-report-generator/ /workspace/pdf-report-generator/
+
+WORKDIR /workspace/containerize-your-stack
 
 # Expose the Uvicorn port
 EXPOSE 8000
